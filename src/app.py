@@ -15,42 +15,28 @@ from tensorflow.keras.optimizers import Adam
 from utils import setup_data_structure, get_available_ram, load_dataset_low_ram, load_dataset_high_ram
 
 # Configuration
-DATA_DIR = "data/raw"
+DATA_DIR = "extracted_data/dogs-vs-cats"
+TRAIN_DIR = os.path.join(DATA_DIR, "train")
 PROCESSED_DIR = "data/processed"
 MODELS_DIR = "models"
-IMAGE_SIZE = 200
+IMAGE_SIZE = 224
 TRAIN_SIZE = 0.8
 
 def download_dataset():
-    """Download and extract the dogs vs cats dataset"""
-    print("Downloading dogs vs cats dataset...")
-    import urllib.request
-    import zipfile
-    
-    url = "https://storage.googleapis.com/datascience-materials/dogs-vs-cats.zip"
-    zip_path = "dogs-vs-cats.zip"
-    
-    try:
-        if not os.path.exists(zip_path):
-            print(f"Downloading from {url}...")
-            urllib.request.urlretrieve(url, zip_path)
-        
-        if not os.path.exists(os.path.join(DATA_DIR, "train")):
-            print("Extracting dataset...")
-            with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-                zip_ref.extractall(DATA_DIR)
-        
-        print("Dataset ready!")
+    """Check if dataset is already extracted, skip download"""
+    print("Checking dataset...")
+    if os.path.exists(TRAIN_DIR):
+        print(f"Dataset found at {TRAIN_DIR}")
         return True
-    except Exception as e:
-        print(f"Error downloading dataset: {e}")
+    else:
+        print(f"Dataset not found at {TRAIN_DIR}")
         return False
 
 def visualize_sample_images(num_samples=9):
     """Visualize sample images from dogs and cats"""
     print("\nVisualizing sample images...")
     
-    train_dir = os.path.join(DATA_DIR, "train")
+    train_dir = TRAIN_DIR
     if not os.path.exists(train_dir):
         print("Train directory not found. Please download the dataset first.")
         return
@@ -88,11 +74,11 @@ def organize_data_for_flow():
     """Organize data into train/test subdirectories for ImageDataGenerator.flow_from_directory"""
     print("\nOrganizing data for flow_from_directory...")
     
-    train_dir = os.path.join(DATA_DIR, "train")
+    train_dir = TRAIN_DIR
     flow_dir = os.path.join(PROCESSED_DIR, "organized_data")
     
     if not os.path.exists(train_dir):
-        print("Train directory not found.")
+        print(f"Train directory not found at {train_dir}.")
         return False
     
     # Create directory structure
@@ -270,12 +256,13 @@ def main():
     print("=" * 60)
     
     # Setup
-    setup_data_structure([DATA_DIR, PROCESSED_DIR, MODELS_DIR])
+    setup_data_structure([PROCESSED_DIR, MODELS_DIR])
     
     # Step 1: Download dataset
     print("\nStep 1: Loading Dataset")
-    if not os.path.exists(os.path.join(DATA_DIR, "train")):
-        download_dataset()
+    if not download_dataset():
+        print("Dataset not available. Exiting.")
+        return
     
     # Step 2: Visualize data
     print("\nStep 2: Visualizing Sample Images")
@@ -284,6 +271,10 @@ def main():
     # Step 3: Organize data for model training
     print("\nStep 3: Preparing Data for Model")
     flow_dir = organize_data_for_flow()
+    
+    if not flow_dir:
+        print("Failed to organize data. Exiting.")
+        return
     
     # Create data generators
     print("\nCreating data generators...")
